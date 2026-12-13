@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030b0b">
+  <title>冬夜星树</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      color: #e7eee6;
+      background: #030b0b;
+      font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+    }
+    main { position: relative; height: 100%; isolation: isolate; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    canvas:focus-visible { outline: 1px solid #c5a773; outline-offset: -4px; }
+    header {
+      position: absolute;
+      top: max(24px, env(safe-area-inset-top));
+      left: max(clamp(20px, 4vw, 58px), env(safe-area-inset-left));
+      pointer-events: none;
+    }
+    h1 {
+      margin: 0;
+      color: #ebe6d6;
+      font: 400 clamp(20px, 3vw, 35px)/1.2 "Songti SC", "SimSun", serif;
+      letter-spacing: .13em;
+    }
+    .tools {
+      position: absolute;
+      right: max(20px, env(safe-area-inset-right));
+      bottom: max(20px, env(safe-area-inset-bottom));
+      display: grid;
+      justify-items: end;
+    }
+    .tools[hidden] { display: none; }
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+    .camera-preview {
+      width: clamp(104px, 16vw, 152px);
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+      margin-bottom: 8px;
+      border: 1px solid #aec5a239;
+      border-radius: 6px;
+      background: #111f1d;
+      transform: scaleX(-1);
+    }
+    .camera-status {
+      margin: 0;
+      color: #dce7dc;
+      font-size: 13px;
+    }
+    .camera-status:not(:empty) {
+      max-width: min(290px, calc(100vw - 40px));
+      margin-bottom: 8px;
+      padding: 5px 9px;
+      border-radius: 5px;
+      background: #111f1de8;
+    }
+    button {
+      min-width: 76px;
+      min-height: 40px;
+      padding: 7px 12px;
+      border: 1px solid #aec5a239;
+      border-radius: 6px;
+      color: inherit;
+      background: #111f1de8;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #22342c; border-color: #bca57388; }
+    :is(button, input):focus-visible { outline: 2px solid #e0bf85; outline-offset: 2px; }
+    #guide-toggle, #guide {
+      position: absolute;
+      inset: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) auto auto;
+    }
+    #guide-toggle:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #ebdfc3;
+    }
+    #guide {
+      top: calc(max(20px, env(safe-area-inset-top)) + 48px);
+      width: min(320px, 100vw - 40px);
+      max-height: calc(100dvh - 92px);
+      margin: 0;
+      padding: 12px;
+      color: inherit;
+      background: #0a1919fa;
+      border: 1px solid #aec5a245;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    #guide p { margin: 1px 6px 8px; color: #adc8c1; }
+    #guide button, #guide label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      min-height: 34px;
+      padding: 5px 6px;
+      border: 0;
+      background: transparent;
+      text-align: left;
+    }
+    #guide button:hover, #guide button[aria-pressed="true"] { background: #20352f; }
+    #guide span { color: #eacb93; text-align: right; font-size: 12px; }
+    #guide label { border-top: 1px solid #aec5a230; margin-top: 7px; padding-top: 12px; }
+    #greeting {
+      width: 70%;
+      background: #041110;
+      color: #ffedcc;
+      border: 1px solid #aec5a245;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font: inherit;
+    }
+    #hint {
+      position: absolute;
+      top: max(70px, env(safe-area-inset-top));
+      left: max(clamp(20px, 4vw, 58px), env(safe-area-inset-left));
+      max-width: min(38vw, 210px);
+      margin: 0;
+      color: #d5dcca;
+      font-size: 13px;
+      pointer-events: none;
+    }
+    @media (max-width: 600px) {
+      #hint { top: 74px; max-width: calc(100vw - 40px); }
+    }
+    .fallback { position: absolute; inset: 36% 1em auto; text-align: center; }
+  </style>
+  <script src="camera.js" defer></script>
+  <script src="effects.js" defer></script>
+  <script src="particles.js" defer></script>
+</head>
+<body>
+  <main>
+    <canvas aria-label="动态粒子圣诞树，拖动或用方向键旋转视角" tabindex="0">
+      当前浏览器无法绘制动画。<a href="winter-tree.gif">浏览循环动图</a>
+    </canvas>
+    <header><h1>冬夜星树</h1></header>
+    <p id="hint" role="status"></p>
+    <button type="button" id="guide-toggle" popovertarget="guide">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+      </svg>玩法
+    </button>
+    <section id="guide" popover aria-label="手势玩法">
+      <p>对镜头做手势，或点击下方效果</p>
+      <button data-action="tree">聚合成树<span>握拳</span></button>
+      <button data-action="scatter">星尘散开<span>张开手掌</span></button>
+      <button data-action="heart">心跳拖尾<span>伸出食指</span></button>
+      <button data-action="star">流星拖尾<span>伸出食指和中指</span></button>
+      <button data-action="ink">指尖绘画<span>伸出食指、中指、无名指</span></button>
+      <button data-action="fireworks">烟花<span>竖起大拇指</span></button>
+      <button data-action="vortex">黑洞<span>比 OK，再松开</span></button>
+      <button data-action="aurora">极光天幕<span>张开手掌快速左右挥动</span></button>
+      <button data-action="galaxy">旋转银河<span>双手拉开或靠近</span></button>
+      <button data-action="message">粒子祝福<span>双手比心</span></button>
+      <label>祝福语<input id="greeting" type="text" maxlength="16" value="圣诞快乐" placeholder="最多 16 个字" autocomplete="off"></label>
+    </section>
+    <div class="tools">
+      <video id="camera-preview" class="camera-preview" muted playsinline hidden aria-hidden="true"></video>
+      <p id="camera-status" class="camera-status" role="status"></p>
+      <div class="controls" aria-label="动画控制" role="group">
+        <button id="camera-toggle" type="button">开启手势</button>
+        <button id="scatter" type="button">散开</button>
+        <button id="playback" type="button">暂停</button>
+      </div>
+    </div>
+    <noscript>
+      <p class="fallback">启用 JavaScript 查看交互效果，或<a href="winter-tree.gif">浏览循环动图</a>。</p>
+    </noscript>
+  </main>
+</body>
+</html>
